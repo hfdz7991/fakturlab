@@ -287,8 +287,8 @@ Aplikasi dinyatakan memenuhi standar PRD jika seluruh skenario uji berikut lulus
 
 ## 8. SEO & Deployment (Cloudflare Pages)
 
-* **URL kanonis:** `https://fakturlab.pages.dev/` yang dilayani dari `index.html`.
+* **URL kanonis:** `https://fakturlab.hansdev.web.id/` yang dilayani dari `index.html`.
 * **File SEO statis:** `sitemap.xml`, `robots.txt`, `_redirects` (pengalihan 301 dari `/simulasi-faktur-pajak.html` ke `/`), `og-image.png` (1200×630), dan `icon-512.png`.
 * **Metadata di `index.html`:** title, meta description, canonical, robots, Open Graph, Twitter Card, serta JSON-LD (`WebSite`, `Organization`, `WebApplication`, `HowTo`, `FAQPage`).
 * **Konten terindeks:** bagian fitur, langkah penggunaan, dan FAQ di bawah ruang kerja, ditambah tautan internal di footer.
-* **Setelah deploy:** daftarkan properti di Google Search Console, kirim `https://fakturlab.pages.dev/sitemap.xml`, lalu minta pengindeksan URL utama.
+* **Setelah deploy:** daftarkan properti di Google Search Console, kirim `https://fakturlab.hansdev.web.id/sitemap.xml`, lalu minta pengindeksan URL utama.
