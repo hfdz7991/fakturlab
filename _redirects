@@ -1,0 +1,3 @@
+# Cloudflare Pages: alihkan permanen URL lama ke halaman utama
+/simulasi-faktur-pajak.html / 301
+/simulasi-faktur-pajak / 301
