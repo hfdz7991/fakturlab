@@ -769,6 +769,7 @@ svg {
   align-items: center;
   justify-content: space-between;
   color: #000;
+  text-decoration: none;
 }
 
 .nav-overlay-link span {
@@ -4981,9 +4982,15 @@ select.text-input {
         <button class="nav-link" type="button" data-open="presets">Contoh Kasus</button>
         <button class="nav-link" type="button" data-open="drafts">Draft <span class="nav-count" id="navDraftCount">0</span></button>
         <button class="nav-link" type="button" data-open="guide">Panduan</button>
+        <a class="nav-link" href="https://spt-op.pages.dev" target="_blank" rel="noopener noreferrer">SPT OP</a>
+        <a class="nav-link" href="https://saweria.co/Hansdev" target="_blank" rel="noopener noreferrer">Donate</a>
       </nav>
 
       <div class="nav-actions">
+        <button class="btn btn-secondary btn--nav-secondary" type="button" id="btnResetTop">
+          <svg width="15" height="15" aria-hidden="true"><use href="#i-refresh"></use></svg>
+          Reset Isian
+        </button>
         <button class="btn btn-primary nav-save" type="button" id="btnSaveTop">
           <svg width="15" height="15" aria-hidden="true"><use href="#i-save"></use></svg>
           Simpan Draft
@@ -5000,8 +5007,11 @@ select.text-input {
     <button class="nav-overlay-link" type="button" data-open="presets">Contoh Kasus <span>9 kasus</span></button>
     <button class="nav-overlay-link" type="button" data-open="drafts">Draft Tersimpan <span id="overlayDraftCount">0</span></button>
     <button class="nav-overlay-link" type="button" data-open="guide">Panduan <span>singkat</span></button>
+    <a class="nav-overlay-link" href="https://spt-op.pages.dev" target="_blank" rel="noopener noreferrer">SPT OP <span>Buka situs</span></a>
+    <a class="nav-overlay-link" href="https://saweria.co/Hansdev" target="_blank" rel="noopener noreferrer">Donate <span>Saweria</span></a>
     <div class="nav-overlay-actions">
       <button class="btn btn-primary" type="button" data-overlay-action="save">Simpan Draft</button>
+      <button class="btn btn-secondary" type="button" data-overlay-action="reset">Reset Isian</button>
       <button class="btn btn-secondary" type="button" data-overlay-action="new">Faktur Baru</button>
       <button class="btn btn-secondary" type="button" data-overlay-action="import">Impor JSON</button>
       <button class="btn btn-secondary" type="button" data-overlay-action="exportAll">Ekspor Semua Draft</button>
@@ -9669,7 +9679,48 @@ select.text-input {
     renderFormFields();
     refreshDerived();
     fitPreview();
-    flushAutosave();
+    if (!options.skipAutosave) flushAutosave();
+  }
+
+  /* ---------- Reset all local data ---------- */
+
+  function clearAppStorage() {
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('fp-simulator:')) keys.push(key);
+      }
+      keys.forEach((key) => localStorage.removeItem(key));
+      Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function resetAllData() {
+    askConfirm({
+      title: 'Reset isian dan hapus data tersimpan?',
+      desc: 'Semua draft tersimpan, isian formulir, dan data localStorage FakturLab di browser ini akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.',
+      okLabel: 'Reset Isian',
+      onOk: () => {
+        const fresh = makeFreshInvoice();
+        if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; }
+        const cleared = clearAppStorage();
+        applyInvoice(fresh, { asDraft: false, skipAutosave: true });
+        const dot = $id('autosaveDot');
+        const label = $id('autosaveStatus');
+        if (dot) dot.className = 'status-dot status-dot--lime';
+        if (label) label.textContent = 'SIMPAN OTOMATIS AKTIF';
+        lastSavedClock = '';
+        setMobileTab('form');
+        requestAnimationFrame(() => scrollToEl($id('workspace'), 'start'));
+        showToast(cleared
+          ? 'Isian dan localStorage FakturLab telah direset.'
+          : 'Isian direset, tetapi localStorage tidak dapat diakses browser.', cleared ? 'ok' : 'warn', 3200);
+      }
+    });
   }
 
   function guardUnsaved(title, desc, action) {
@@ -10305,6 +10356,8 @@ select.text-input {
           scrollToEl($id('workspace'), 'start');
           return;
         }
+        const extLink = e.target.closest('a.nav-overlay-link');
+        if (extLink) { closeNavOverlay(); return; }
         const openBtn = e.target.closest('[data-open]');
         if (openBtn) { closeNavOverlay(); return; } // the global [data-open] handler opens the dialog
         const actBtn = e.target.closest('[data-overlay-action]');
@@ -10312,6 +10365,7 @@ select.text-input {
         closeNavOverlay();
         const action = actBtn.dataset.overlayAction;
         if (action === 'save') saveCurrentDraft();
+        else if (action === 'reset') resetAllData();
         else if (action === 'new') createNewInvoice();
         else if (action === 'import') $id('importFile').click();
         else if (action === 'exportAll') exportAllDrafts();
@@ -10327,6 +10381,8 @@ select.text-input {
       const ok = saveCurrentDraft();
       if (ok && $id('draftDialog').open) renderDraftDialog();
     });
+    const btnResetTop = $id('btnResetTop');
+    if (btnResetTop) btnResetTop.addEventListener('click', resetAllData);
     const btnExportCurrent = $id('btnExportCurrent');
     if (btnExportCurrent) btnExportCurrent.addEventListener('click', exportCurrentInvoice);
     const btnReplacement = $id('btnReplacement');
